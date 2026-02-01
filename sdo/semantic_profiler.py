@@ -133,41 +133,47 @@ class SemanticProfiler:
         # Determine likely category based on keywords in text
         text_lower = text[:600].lower()
         
-        # Give helpful hints based on content
-        hint = ""
-        if any(word in text_lower for word in ['invoice', 'bill', 'payment', 'amount', '$', 'total']):
-            hint = "Hint: This looks like a financial document"
-        elif any(word in text_lower for word in ['meeting', 'agenda', 'attendees', 'discussion']):
-            hint = "Hint: This looks like meeting notes"
-        elif any(word in text_lower for word in ['research', 'study', 'abstract', 'findings', 'methodology']):
-            hint = "Hint: This looks like a research document"
-        elif any(word in text_lower for word in ['dear', 'sincerely', 'love', 'regards']):
-            hint = "Hint: This looks like a personal letter"
-        elif any(word in text_lower for word in ['report', 'summary', 'analysis', 'results']):
-            hint = "Hint: This looks like a report"
+        # Detect document type from content
+        doc_hints = []
+        if any(word in text_lower for word in ['invoice', 'bill', 'payment', 'amount due', 'subtotal']):
+            doc_hints.append("invoice → Finance/Invoices")
+        if any(word in text_lower for word in ['meeting', 'agenda', 'attendees', 'action items']):
+            doc_hints.append("meeting_notes → Work/Meetings")
+        if any(word in text_lower for word in ['research', 'study', 'abstract', 'methodology', 'findings']):
+            doc_hints.append("research → Research/Academic")
+        if any(word in text_lower for word in ['dear', 'sincerely', 'love,', 'yours truly']):
+            doc_hints.append("personal_letter → Personal/Letters")
+        if any(word in text_lower for word in ['report', 'executive summary', 'quarterly']):
+            doc_hints.append("report → Work/Reports")
         
-        prompt = f"""Classify this document. Return ONLY JSON, no other text.
+        hints_text = "\n".join(f"- {h}" for h in doc_hints) if doc_hints else "- Classify based on content"
+        
+        prompt = f"""Analyze this document and classify it. Return ONLY valid JSON.
 
-Document: {filename}
-Content: {text[:500]}
-{hint}
+Filename: {filename}
+Text: {text[:500]}
 
-Examples:
-- Invoice → {{"document_type": "invoice", "suggested_category": "Finance/Invoices", "confidence_score": 0.9}}
-- Meeting notes → {{"document_type": "meeting_notes", "suggested_category": "Work/Meetings", "confidence_score": 0.85}}
-- Research paper → {{"document_type": "research", "suggested_category": "Research/Papers", "confidence_score": 0.88}}
-- Personal letter → {{"document_type": "personal_letter", "suggested_category": "Personal/Letters", "confidence_score": 0.9}}
+Possible types based on content:
+{hints_text}
 
-Return JSON only:
+Examples of classifications:
+1. Invoice with amounts/billing → {{"document_type": "invoice", "suggested_category": "Finance/Invoices", "confidence_score": 0.92}}
+2. Meeting with agenda/attendees → {{"document_type": "meeting_notes", "suggested_category": "Work/Meetings", "confidence_score": 0.88}}
+3. Research with methodology → {{"document_type": "research", "suggested_category": "Research/Academic", "confidence_score": 0.90}}
+4. Personal letter with greetings → {{"document_type": "personal_letter", "suggested_category": "Personal/Letters", "confidence_score": 0.91}}
+
+IMPORTANT: Match the document type and category to the ACTUAL content, not just the first example.
+
+Return this exact JSON structure:
 {{
-  "document_type": "invoice",
-  "entities": [],
-  "time_reference": null,
-  "importance_level": "medium",
-  "recurrence_pattern": null,
+  "document_type": "one of: invoice, meeting_notes, research, personal_letter, report, contract, receipt, other",
+  "entities": ["key entities from text"],
+  "time_reference": "YYYY-MM-DD or null",
+  "importance_level": "high, medium, or low",
+  "recurrence_pattern": "one-time, weekly, monthly, or null",
   "confidence_score": 0.85,
-  "suggested_category": "Finance/Invoices",
-  "reasoning": "Brief reason"
+  "suggested_category": "Category/Subcategory based on document_type",
+  "reasoning": "Why this classification"
 }}"""
         
         return prompt

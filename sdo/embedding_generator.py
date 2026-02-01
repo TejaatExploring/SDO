@@ -5,12 +5,22 @@ Generates vector embeddings for document content using local models
 import logging
 from typing import Optional, List
 import numpy as np
+import warnings
 
 try:
     from sentence_transformers import SentenceTransformer
 except ImportError:
     SentenceTransformer = None
 
+# Suppress verbose library logging
+logging.getLogger('sentence_transformers').setLevel(logging.WARNING)
+logging.getLogger('transformers').setLevel(logging.ERROR)
+logging.getLogger('huggingface_hub').setLevel(logging.ERROR)
+logging.getLogger('httpx').setLevel(logging.ERROR)
+
+# Suppress warnings from model loading
+warnings.filterwarnings('ignore', category=FutureWarning)
+warnings.filterwarnings('ignore', message='.*position_ids.*')
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +43,8 @@ class EmbeddingGenerator:
         
         try:
             logger.info(f"Loading embedding model: {model_name}")
-            self.model = SentenceTransformer(model_name)
+            self.model = SentenceTransformer(model_name, device='cpu')
+            self.model.to('cpu')  # Ensure CPU usage for 8GB RAM systems
             logger.info("Embedding model loaded successfully")
         except Exception as e:
             logger.error(f"Error loading embedding model: {e}")
@@ -54,8 +65,8 @@ class EmbeddingGenerator:
             return None
         
         try:
-            # Generate embedding
-            embedding = self.model.encode(text, convert_to_numpy=True)
+            # Generate embedding (show_progress_bar=False to suppress output)
+            embedding = self.model.encode(text, convert_to_numpy=True, show_progress_bar=False)
             
             # Normalize for cosine similarity
             embedding = embedding / np.linalg.norm(embedding)
@@ -89,8 +100,8 @@ class EmbeddingGenerator:
                 logger.warning("No valid texts after filtering")
                 return None
             
-            # Generate embeddings
-            embeddings = self.model.encode(valid_texts, convert_to_numpy=True)
+            # Generate embeddings (show_progress_bar=False to suppress output)
+            embeddings = self.model.encode(valid_texts, convert_to_numpy=True, show_progress_bar=False)
             
             # Normalize for cosine similarity
             norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
