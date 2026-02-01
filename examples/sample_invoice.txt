@@ -1,0 +1,22 @@
+Invoice #INV-2024-001
+
+Date: January 15, 2024
+Due Date: February 15, 2024
+
+Bill To:
+John Smith
+123 Main Street
+Anytown, ST 12345
+
+Description:
+Professional consulting services for January 2024
+Web development and system architecture design
+
+Subtotal: $5,000.00
+Tax (8%): $400.00
+Total: $5,400.00
+
+Payment Terms: Net 30 days
+Payment Methods: Bank transfer, Check
+
+Thank you for your business!
